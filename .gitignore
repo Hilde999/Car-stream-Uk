@@ -1,7 +1,5 @@
-.gradle/
-**/build/
-local.properties
-.idea/
-*.iml
-
-/app/src/main/assets/road_objects.tflite
+__pycache__/
+.venv/
+instance/
+*.sqlite3
+.env

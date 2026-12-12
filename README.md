@@ -1,20 +1,19 @@
-# CarStream UK
-Android phone entertainment hub with official broadcaster links, YouTube web player and fallback, direct authorised HTTPS video playback, and a fixed UK radio library for Android Auto. Video is for safely parked phone use only. No video surface or lockout bypass is implemented for Android Auto. Live TV and BBC iPlayer require a UK TV Licence. Some providers require login, supported devices or region. Radio streams and compatibility require testing.
+# CarPal — private motoring social network
 
-## Build
-GitHub Actions builds a debug-signed APK using Java 17, SDK 35, Gradle 8.9 and AGP 8.7.3. Download CarStreamUK-debug from a successful run. Debug signing is for personal testing only; sideloading does not guarantee Android Auto visibility. No release signing key is included. Test on the phone and Android Auto before distribution.
+Independent mobile-first web MVP, working name (not trademark-cleared). This development branch does not replace CarStream UK main. No production service or Android APK yet.
 
-## v0.2 vehicle tools
-Parked-phone ANPR proof of concept: choose a cropped photo of an owned or authorised vehicle and use bundled on-device ML Kit text recognition to suggest current UK-format registrations. No live camera, background capture, location logging, vehicle tracking, police database, sharing, or retention. Accuracy and Android device compatibility not yet tested. Existing radio service unchanged. APK debug keys can differ across hosted builds; if Android reports a signature mismatch, uninstall the old test app before installing the new one.
+## Run
+Python 3.11+:
+    python -m venv .venv
+    source .venv/bin/activate
+    pip install -r requirements.txt
+    python app.py
 
-## v0.3 CarStream GPS prototype
-Phone-only route planning with MapLibre 11.8, OpenFreeMap basemap, foreground Android GPS, manual map destination selection and explicit opt-in to FOSSGIS OSRM demo routing. No live traffic, turn-by-turn instruction engine, rerouting, offline maps or Android Auto navigation service yet. Fixed camera markers are queried on demand for a 5 km map-centre area from OpenStreetMap Overpass (highway=speed_camera nodes), not a comprehensive or live enforcement database. Local road hazard marker is temporary and private; no shared backend. No police or emergency-vehicle surveillance or location collection from cameras. Map requests may disclose the viewed area to the map provider; routing coordinates may be logged by the OSRM demo. Do not interact while driving or rely on prototype as sole navigation. OpenStreetMap data © OpenStreetMap contributors, ODbL; map © OpenFreeMap and OpenMapTiles. Demo services are not production SLAs. No credentials in the app. Existing radio and parked photo OCR source preserved. Build/device verification pending.
+Open http://127.0.0.1:8000 in two separate browser profiles. Create different accounts, search exact usernames, request and accept friendship, add vehicles, exchange text and voice notes. Camera-based number plate harvesting is not part of CarPal. The map uses OpenStreetMap tiles via Leaflet. Voice and geolocation require a compatible secure browser origin (localhost is allowed for development).
 
-## v0.4 live camera plate reader
-CameraX and bundled ML Kit provide an explicitly started, foreground single-plate scan in a controlled setting. Each session ends after one result, multiple candidates, or ten seconds. No automated watchlist comparison, background camera, GPS integration, plate logs or sharing. Use only while parked for vehicles you own or have permission to inspect. Prototype compilation and device verification pending.
+## Deploy only after review
+Use a persistent SQLite volume, HTTPS reverse proxy, unique stable SECRET_KEY and HTTPS=1. For example:
+    gunicorn --workers 1 --threads 4 --bind 0.0.0.0:8000 app:app
+Do not expose Flask's dev server publicly. Map tile service usage must follow its policy; obtain production mapping infrastructure. Current authentication uses password hashing, cookie sessions, CSRF token, basic throttling; no email verification, MFA, password reset, moderation or account deletion UI yet. Voice notes are stored as blobs limited to 1MB, not end-to-end encrypted. For pilot use only. Add retention/deletion policies, storage quotas, abuse reports, load/security testing and age policy before launch.
 
-## v0.5 automatic road-object awareness
-CameraX and MediaPipe EfficientDet-Lite0 (versioned official model, downloaded at CI build) run on-device, foreground camera object detection for generic cars, trucks, buses, motorcycles, bicycles and people at no more than one analyzed sample per second. No preview, recognition of individual vehicles or emergency services, OCR, plate matching, GPS linkage, recording, persistence or uploads in this mode. The detector is not trained or validated for road hazards, distance, collisions or driving decisions. It reports only a transient count of candidate detections. Set up while parked; do not interact while driving. Session stops on leaving screen. A separate local road hazard marker now expires after 15 minutes; it does not use the camera count and is not shared. Community hazard backend, verified hazard classification, voice warnings, Android Auto navigation and external camera support are not implemented. Existing radio, route planning and authorised ANPR source retained. Compile and device tests pending.
-
-## v0.6 unified CarStream AI dashboard
-One home screen for all existing modules, radio and parked-video subpages, app privacy screen, basic station-name media intent handling, locally saved map destinations, and a parked route-step preview from OSRM. The route steps are not active turn-by-turn or voice guidance. No community server, live traffic, Android Auto navigation category, external cameras, emergency/vehicle tracking or automatic verified hazard detection. All modules except radio remain phone-only. Resolved the reported lint constant errors and added media-search activity handling; fresh lint/compile and device testing required. App package remains unchanged. Debug builds from different CI runners may require uninstall/reinstall due to different signing keys (which erases local settings).
+Private friend graph, direct text/voice messages, garages visible to accepted friends, blocking and removal, explicitly consented per-friend expiring foreground phone location (latest position only, hidden after 90 seconds stale), no background location, no third-party tracking. Sharing expires and stops on page hide where the browser supports it; stale or expired coordinates are not returned. No vehicle GPS hardware. No live calls, push notifications, convoy groups, Android Auto, turn-by-turn navigation, or public social feed yet. UI polls every five seconds; no real-time socket transport. Voice notes up to 30 seconds. 
