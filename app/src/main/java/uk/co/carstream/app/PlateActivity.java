@@ -10,6 +10,9 @@ import com.google.mlkit.vision.text.TextRecognition;
 import com.google.mlkit.vision.text.TextRecognizer;
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
 import java.util.LinkedHashSet;
+import java.util.ArrayList;
+import java.util.Collections;
+import android.content.SharedPreferences;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
@@ -21,6 +24,15 @@ public final class PlateActivity extends Activity {
     private TextView result;
     private Button select;
     private int generation=0;
+    private SharedPreferences owned;
+    private Spinner saved;
+    private ArrayAdapter<String> registrations;
+    private String expectedAtSelection="";
+    private void refreshOwned(){
+        ArrayList<String> values=new ArrayList<>(owned.getStringSet("registrations",Collections.emptySet()));
+        Collections.sort(values);registrations.clear();registrations.add("Select an owned vehicle");registrations.addAll(values);registrations.notifyDataSetChanged();saved.setSelection(0);
+    }
+    private String selectedRegistration(){return saved.getSelectedItemPosition()>0?(String)saved.getSelectedItem():"";}
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         ScrollView scroll=new ScrollView(this);
@@ -33,8 +45,25 @@ public final class PlateActivity extends Activity {
         setContentView(scroll);scroll.requestApplyInsets();
         TextView title=new TextView(this);title.setTextSize(25);title.setText("ANPR • Vehicle photo reader");col.addView(title);
         TextView note=new TextView(this);note.setText("Use only while safely parked, with photos of your own or authorised vehicles. Crop the photo to one plate before choosing it. Recognition is on-device. No plate history, GPS, or uploads. Results are suggestions, not verified registrations.");note.setPadding(0,pad,0,pad);col.addView(note);
+        owned=getSharedPreferences("owned_vehicle_registrations",MODE_PRIVATE);
+        TextView listTitle=new TextView(this);listTitle.setText("My owned or authorised vehicles");listTitle.setTextSize(20);col.addView(listTitle);
+        EditText entry=new EditText(this);entry.setSingleLine(true);entry.setHint("UK registration e.g. AB12 CDE");entry.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);col.addView(entry);
+        Button add=new Button(this);add.setText("Save my registration");col.addView(add);
+        saved=new Spinner(this);registrations=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,new ArrayList<String>());registrations.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);saved.setAdapter(registrations);col.addView(saved);refreshOwned();
+        add.setOnClickListener(v->{
+            String plate=entry.getText().toString().toUpperCase(Locale.ROOT).replaceAll("\\s+","");
+            if(!UK.matcher(plate).matches()){entry.setError("Use current UK format, e.g. AB12 CDE");return;}
+            LinkedHashSet<String> values=new LinkedHashSet<>(owned.getStringSet("registrations",Collections.emptySet()));
+            if(values.size()>=100&&!values.contains(plate)){entry.setError("Maximum 100 saved registrations");return;}
+            values.add(plate);owned.edit().putStringSet("registrations",values).apply();entry.setText("");generation++;result.setText("Registration saved on this phone only.");refreshOwned();saved.setSelection(registrations.getPosition(plate));
+        });
+        Button remove=new Button(this);remove.setText("Remove selected registration");col.addView(remove);remove.setOnClickListener(v->{
+            String plate=selectedRegistration();if(plate.isEmpty())return;
+            LinkedHashSet<String> values=new LinkedHashSet<>(owned.getStringSet("registrations",Collections.emptySet()));values.remove(plate);owned.edit().putStringSet("registrations",values).apply();generation++;result.setText("Registration removed.");refreshOwned();
+        });
+        TextView privacy=new TextView(this);privacy.setText("Select one of your saved registrations to check it against a manually selected plate photograph. The saved list stays on this device. No automatic roadside scanning, sightings, location, history or sharing.");col.addView(privacy);
         select=new Button(this);select.setText("Choose plate photo");col.addView(select);select.setOnClickListener(v->{
-            generation++;result.setText("");Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("image/*");i.addCategory(Intent.CATEGORY_OPENABLE);
+            generation++;expectedAtSelection=selectedRegistration();result.setText("");Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("image/*");i.addCategory(Intent.CATEGORY_OPENABLE);
             try{startActivityForResult(i,PICK);}catch(Exception e){result.setText("No photo picker available.");}
         });
         result=new TextView(this);result.setTextSize(20);result.setPadding(0,pad,0,pad);col.addView(result);
@@ -44,7 +73,7 @@ public final class PlateActivity extends Activity {
     @Override protected void onActivityResult(int req,int code,Intent data){
         super.onActivityResult(req,code,data);
         if(req!=PICK||code!=RESULT_OK||data==null||data.getData()==null)return;
-        final int token=++generation;result.setText("Reading selected photo...");
+        final int token=++generation;final String expected=expectedAtSelection;result.setText("Reading selected photo...");
         try{
             InputImage photo=InputImage.fromFilePath(this,data.getData());
             recognizer.process(photo).addOnSuccessListener(this,recognized->{
@@ -55,6 +84,10 @@ public final class PlateActivity extends Activity {
                         String compact=line.getText().toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]","");
                         if(UK.matcher(compact).matches())candidates.add(compact.substring(0,4)+" "+compact.substring(4));
                     }
+                }
+                if(!expected.isEmpty()){
+                    String formatted=expected.substring(0,4)+" "+expected.substring(4);
+                    result.setText(candidates.contains(formatted)?"Selected registration matches the photo. Verify visually.":"Selected registration not confirmed. Check the photo manually.");return;
                 }
                 result.setText(candidates.isEmpty()?"No standard UK current-format plate found. Try a clear crop. Older and personalised plates are not supported in this version.":"Possible registration (verify visually):\n"+String.join("\n",candidates));
             }).addOnFailureListener(this,e->{if(token==generation&&!isFinishing())result.setText("Could not recognise the image. Try a clearer photo.");});
