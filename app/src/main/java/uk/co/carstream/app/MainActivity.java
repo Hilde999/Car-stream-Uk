@@ -48,6 +48,8 @@ public final class MainActivity extends Activity {
         clear();ScrollView scroll=new ScrollView(this);content=new LinearLayout(this);content.setOrientation(1);content.setPadding(dp(16),dp(12),dp(16),dp(24));scroll.addView(content);root.addView(scroll);
         title("CarStream UK  •  TV / VIDEO / RADIO");
         content.addView(label("Watch on your phone when safely parked. Listen to radio using Android Auto's media interface.",15));
+        title("Navigation — route planning prototype");
+        add("CarStream GPS • Map and route",()->startActivity(new Intent(this,NavigationActivity.class)));
         title("Vehicle tools — parked phone use");
         add("ANPR • Read a plate photo",()->startActivity(new Intent(this,PlateActivity.class)));
         title("Live UK radio");
@@ -66,7 +68,7 @@ public final class MainActivity extends Activity {
         title("Direct internet video");
         EditText stream=new EditText(this);stream.setHint("HTTPS .m3u8 / .mp4 / .webm");stream.setInputType(17);stream.setSingleLine(true);content.addView(stream);
         add("Open authorised stream",()->stream(stream.getText().toString().trim()));
-        content.addView(label("CarStream UK v0.2 · independent development build · video only while safely parked",13));
+        content.addView(label("CarStream UK v0.3 · independent development build · video only while safely parked",13));
     }
     private boolean https(String s){try{Uri u=Uri.parse(s);return "https".equalsIgnoreCase(u.getScheme())&&u.getHost()!=null&&!u.getHost().isEmpty()&&u.getUserInfo()==null;}catch(Exception e){return false;}}
     private boolean ytUrl(String s){if(!https(s))return false;String h=Uri.parse(s).getHost().toLowerCase(Locale.ROOT);return h.equals("youtube.com")||h.endsWith(".youtube.com")||h.equals("youtu.be")||h.equals("youtube-nocookie.com")||h.endsWith(".youtube-nocookie.com");}
