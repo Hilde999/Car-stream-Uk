@@ -43,6 +43,7 @@ public final class NavigationActivity extends Activity implements LocationListen
     private Location fix;
     private LatLng destination;
     private Marker me, dest, localHazard;
+    private final android.os.Handler hazardTimer=new android.os.Handler(android.os.Looper.getMainLooper());
     private Polyline routeLine;
     private final List<Marker> cameras=new ArrayList<>();
     private TextView status, speed;
@@ -156,7 +157,8 @@ public final class NavigationActivity extends Activity implements LocationListen
         if(!ready||destination==null){message("Long press the map to select a hazard point first.");return;}
         final LatLng point=destination;String[] options={"Road obstruction","Roadworks","Flooding","Collision or breakdown"};
         new AlertDialog.Builder(this).setTitle("Local hazard marker • parked use").setItems(options,(d,i)->{
-            if(localHazard!=null)map.removeAnnotation(localHazard);localHazard=map.addMarker(new MarkerOptions().position(point).title(options[i]).snippet("Private note; not verified or shared"));message("Local marker added. It is not shared and clears when you leave.");
+            if(localHazard!=null)map.removeAnnotation(localHazard);localHazard=map.addMarker(new MarkerOptions().position(point).title(options[i]).snippet("Private note; not verified or shared"));message("Local marker added. It is not shared and expires after 15 minutes.");
+            hazardTimer.removeCallbacksAndMessages(null);hazardTimer.postDelayed(()->{if(!closed&&localHazard!=null&&map!=null){map.removeAnnotation(localHazard);localHazard=null;message("Temporary local hazard marker expired.");}},900000);
         }).setNegativeButton("Cancel",null).show();
     }
     private JSONObject get(String url)throws Exception{
@@ -169,5 +171,5 @@ public final class NavigationActivity extends Activity implements LocationListen
     @Override protected void onStop(){view.onStop();super.onStop();}
     @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);view.onSaveInstanceState(b);}
     @Override public void onLowMemory(){super.onLowMemory();view.onLowMemory();}
-    @Override protected void onDestroy(){closed=true;network.shutdownNow();view.onDestroy();super.onDestroy();}
+    @Override protected void onDestroy(){closed=true;hazardTimer.removeCallbacksAndMessages(null);network.shutdownNow();view.onDestroy();super.onDestroy();}
 }
