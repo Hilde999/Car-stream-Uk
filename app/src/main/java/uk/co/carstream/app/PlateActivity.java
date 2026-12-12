@@ -38,7 +38,7 @@ public final class PlateActivity extends Activity {
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         ScrollView scroll=new ScrollView(this);
-        LinearLayout col=new LinearLayout(this);col.setOrientation(1);
+        LinearLayout col=new LinearLayout(this);col.setOrientation(LinearLayout.VERTICAL);
         int pad=(int)(16*getResources().getDisplayMetrics().density);
         col.setPadding(pad,pad,pad,pad);scroll.addView(col);
         scroll.setOnApplyWindowInsetsListener((v,i)->{

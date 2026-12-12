@@ -47,6 +47,8 @@ public final class NavigationActivity extends Activity implements LocationListen
     private Polyline routeLine;
     private final List<Marker> cameras=new ArrayList<>();
     private TextView status, speed;
+    private String routeSummary="";
+    private final ArrayList<String> routeSteps=new ArrayList<>();
     private final ExecutorService network=Executors.newSingleThreadExecutor();
     private boolean follow=true, ready=false, foreground=false, closed=false;
     private long lastCamera=-60000,lastRoute=-5000;
@@ -57,7 +59,7 @@ public final class NavigationActivity extends Activity implements LocationListen
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         MapLibre.getInstance(this);
-        LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(0xff10151f);
+        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(0xff10151f);
         root.setOnApplyWindowInsetsListener((v,i)->{if(android.os.Build.VERSION.SDK_INT>=30){android.graphics.Insets b=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(b.left,b.top,b.right,b.bottom);}else v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i;});
         TextView title=new TextView(this);title.setText("CarStream GPS  •  Route planner");title.setTextSize(20);title.setPadding(dp(10),dp(8),dp(10),dp(4));root.addView(title);
         status=new TextView(this);status.setPadding(dp(10),dp(4),dp(10),dp(6));status.setText("Planning prototype. Set up while parked. Long press a map location to choose a destination.");root.addView(status);
@@ -71,6 +73,7 @@ public final class NavigationActivity extends Activity implements LocationListen
         row2.addView(button("Fixed cameras",this::confirmCameras),new LinearLayout.LayoutParams(0,-2,1));
         row2.addView(button("Local hazard",this::chooseHazard),new LinearLayout.LayoutParams(0,-2,1));
         root.addView(row2);
+        LinearLayout row3=new LinearLayout(this);row3.addView(button("Saved places",this::savedPlaces),new LinearLayout.LayoutParams(0,-2,1));row3.addView(button("Route steps",this::showSteps),new LinearLayout.LayoutParams(0,-2,1));root.addView(row3);
         root.addView(button("Back to CarStream",this::finish));
         TextView copyright=new TextView(this);copyright.setText("OpenFreeMap • © OpenMapTiles • © OpenStreetMap contributors • OSRM demo routing");copyright.setTextSize(11);copyright.setPadding(dp(8),0,dp(8),dp(5));root.addView(copyright);
         setContentView(root);root.requestApplyInsets();
@@ -112,7 +115,7 @@ public final class NavigationActivity extends Activity implements LocationListen
     private void drawFix(){if(me!=null)map.removeAnnotation(me);me=map.addMarker(new MarkerOptions().position(coord(fix)).title("Your GPS location"));}
     private void selectDestination(LatLng p){
         if(!ready)return;follow=false;routeGeneration++;
-        destination=p;if(dest!=null)map.removeAnnotation(dest);if(routeLine!=null){map.removeAnnotation(routeLine);routeLine=null;}
+        routeSteps.clear();routeSummary="";destination=p;if(dest!=null)map.removeAnnotation(dest);if(routeLine!=null){map.removeAnnotation(routeLine);routeLine=null;}
         dest=map.addMarker(new MarkerOptions().position(p).title("Selected destination"));message("Destination selected. Tap Plan route while parked.");
     }
     private boolean recentFix(){return fix!=null&&SystemClock.elapsedRealtimeNanos()-fix.getElapsedRealtimeNanos()<120000000000L;}
@@ -127,16 +130,45 @@ public final class NavigationActivity extends Activity implements LocationListen
         if(SystemClock.elapsedRealtime()-lastRoute<5000){message("Please avoid repeated demo routing requests.");return;}lastRoute=SystemClock.elapsedRealtime();
         final int generation=++routeGeneration;message("Calculating route...");
         network.execute(()->{try{
-            String url=String.format(Locale.US,"https://routing.openstreetmap.de/routed-car/route/v1/driving/%.6f,%.6f;%.6f,%.6f?overview=full&geometries=geojson&steps=false",a.getLongitude(),a.getLatitude(),b.getLongitude(),b.getLatitude());
+            String url=String.format(Locale.US,"https://routing.openstreetmap.de/routed-car/route/v1/driving/%.6f,%.6f;%.6f,%.6f?overview=full&geometries=geojson&steps=true",a.getLongitude(),a.getLatitude(),b.getLongitude(),b.getLatitude());
             JSONObject route=get(url).getJSONArray("routes").getJSONObject(0);
             JSONArray pts=route.getJSONObject("geometry").getJSONArray("coordinates");
             if(pts.length()<2||pts.length()>100000)throw new IllegalStateException("Invalid route size");
             List<LatLng> line=new ArrayList<>();for(int i=0;i<pts.length();i++){JSONArray p=pts.getJSONArray(i);line.add(new LatLng(p.getDouble(1),p.getDouble(0)));}
+            ArrayList<String> steps=new ArrayList<>();JSONArray legs=route.optJSONArray("legs");if(legs!=null)for(int k=0;k<legs.length();k++){JSONArray seg=legs.getJSONObject(k).optJSONArray("steps");if(seg==null)continue;for(int j=0;j<seg.length()&&steps.size()<200;j++){JSONObject st=seg.getJSONObject(j),man=st.optJSONObject("maneuver");String type=man==null?"continue":man.optString("type","continue");String modifier=man==null?"":man.optString("modifier","");String name=st.optString("name","");steps.add(type.replace("_"," ")+" "+modifier+(name.isEmpty()?"":" • "+name)+String.format(Locale.UK," • %.0f m",st.optDouble("distance",0)));}}
             String summary=String.format(Locale.UK,"Route: %.1f miles • approx. %d min (no live traffic)",route.getDouble("distance")/1609.344,Math.round(route.getDouble("duration")/60));
             runOnUiThread(()->{if(closed||generation!=routeGeneration||!ready)return;if(routeLine!=null)map.removeAnnotation(routeLine);routeLine=map.addPolyline(new PolylineOptions().addAll(line).color(Color.rgb(30,120,240)).width(6));follow=false;
                 if(line.size()>1){try{org.maplibre.android.geometry.LatLngBounds bounds=new org.maplibre.android.geometry.LatLngBounds.Builder().includes(line).build();map.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds,dp(32)));}catch(Exception ignored){}}
-                message(summary);});
+                routeSteps.clear();routeSteps.addAll(steps);routeSummary=summary;message(summary);});
         }catch(Exception e){runOnUiThread(()->{if(generation==routeGeneration)message("Route unavailable. Try later or use an established navigation app.");});}});
+    }
+    private void showSteps(){
+        if(routeSteps.isEmpty()){message("Plan a route first.");return;}
+        new AlertDialog.Builder(this).setTitle("Route preview • parked use").setMessage(routeSummary+"\n\n"+android.text.TextUtils.join("\n\n",routeSteps)+"\n\nNot turn-by-turn navigation. Use an established navigation app for live guidance.").setPositiveButton("Close",null).show();
+    }
+    private void savedPlaces(){
+        if(!ready)return;
+        android.content.SharedPreferences prefs=getSharedPreferences("saved_places",MODE_PRIVATE);
+        ArrayList<String> names=new ArrayList<>();
+        for(String key:prefs.getAll().keySet())if(key.startsWith("place:"))names.add(key.substring(6));
+        java.util.Collections.sort(names);
+        ArrayList<String> items=new ArrayList<>();items.add("Save selected destination");items.addAll(names);
+        new AlertDialog.Builder(this).setTitle("Saved places • local only").setItems(items.toArray(new String[0]),(d,i)->{
+            if(i==0){
+                if(destination==null){message("Select a destination on the map first.");return;}
+                if(names.size()>=30){message("Saved places limit reached; remove a place first.");return;}
+                LatLng p=destination;EditText entry=new EditText(this);entry.setSingleLine(true);entry.setHint("Place name");
+                new AlertDialog.Builder(this).setTitle("Name this destination").setView(entry).setNegativeButton("Cancel",null).setPositiveButton("Save",(a,b)->{
+                    String name=entry.getText().toString().trim();if(name.isEmpty()||name.length()>60){message("Use a name of 1–60 characters.");return;}
+                    prefs.edit().putString("place:"+name,p.getLatitude()+","+p.getLongitude()).apply();message("Place saved on this phone.");
+                }).show();return;
+            }
+            String name=names.get(i-1);
+            new AlertDialog.Builder(this).setTitle(name).setItems(new String[]{"Select destination","Remove saved place"},(a,b)->{
+                if(b==1){prefs.edit().remove("place:"+name).apply();message("Saved place removed.");return;}
+                try{String[] xy=prefs.getString("place:"+name,"").split(",");LatLng p=new LatLng(Double.parseDouble(xy[0]),Double.parseDouble(xy[1]));selectDestination(p);map.moveCamera(CameraUpdateFactory.newLatLngZoom(p,14));}catch(Exception e){message("Saved coordinates unavailable.");}
+            }).show();
+        }).setNegativeButton("Close",null).show();
     }
     private void confirmCameras(){
         if(!ready)return;final LatLng center=map.getCameraPosition().target;

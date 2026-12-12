@@ -34,7 +34,7 @@ public final class LivePlateActivity extends ComponentActivity {
     private int generation=0;
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
-        LinearLayout col=new LinearLayout(this);col.setOrientation(1);
+        LinearLayout col=new LinearLayout(this);col.setOrientation(LinearLayout.VERTICAL);
         col.setOnApplyWindowInsetsListener((v,i)->{if(android.os.Build.VERSION.SDK_INT>=30){android.graphics.Insets b=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(b.left,b.top,b.right,b.bottom);}else v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i;});
         TextView title=new TextView(this);title.setText("Live ANPR • authorised plate reader");title.setTextSize(22);col.addView(title);
         TextView note=new TextView(this);note.setText("Use only when parked in a controlled setting. Aim at one plate belonging to a vehicle you own or are authorised to inspect. Each scan stops after one result or 10 seconds. No images, sightings or locations are saved.");col.addView(note);
@@ -49,6 +49,7 @@ public final class LivePlateActivity extends ComponentActivity {
         setContentView(col);col.requestApplyInsets();
     }
     @Override public void onRequestPermissionsResult(int req,String[] p,int[] g){super.onRequestPermissionsResult(req,p,g);if(req==83)result.setText(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED?"Permission granted. Tap Start to scan.":"Camera permission denied.");}
+    @androidx.annotation.OptIn(markerClass=androidx.camera.core.ExperimentalGetImage.class)
     private void begin(){
         if(active||busy.get())return;
         active=true;final int token=++generation;scan.setEnabled(false);result.setText("Aim at a single plate...");
@@ -64,7 +65,7 @@ public final class LivePlateActivity extends ComponentActivity {
             }catch(Exception e){end();result.setText("Camera unavailable.");}
         },ContextCompat.getMainExecutor(this));
     }
-    @androidx.camera.core.ExperimentalGetImage
+    @androidx.annotation.OptIn(markerClass=androidx.camera.core.ExperimentalGetImage.class)
     private void analyze(ImageProxy frame,int token){
         if(!active||token!=generation||!busy.compareAndSet(false,true)){frame.close();return;}
         android.media.Image image=frame.getImage();

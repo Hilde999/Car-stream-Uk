@@ -36,7 +36,7 @@ public final class RoadAwarenessActivity extends ComponentActivity {
     private long lastFrame=0;
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
-        LinearLayout col=new LinearLayout(this);col.setOrientation(1);
+        LinearLayout col=new LinearLayout(this);col.setOrientation(LinearLayout.VERTICAL);
         int pad=(int)(16*getResources().getDisplayMetrics().density);
         col.setPadding(pad,pad,pad,pad);
         col.setOnApplyWindowInsetsListener((v,i)->{if(android.os.Build.VERSION.SDK_INT>=30){android.graphics.Insets b=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(b.left+pad,b.top+pad,b.right+pad,b.bottom+pad);}else v.setPadding(i.getSystemWindowInsetLeft()+pad,i.getSystemWindowInsetTop()+pad,i.getSystemWindowInsetRight()+pad,i.getSystemWindowInsetBottom()+pad);return i;});

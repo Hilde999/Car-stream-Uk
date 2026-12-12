@@ -39,9 +39,9 @@ public final class RadioService extends MediaLibraryService {
         PendingIntent pi=PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
         session=new MediaLibrarySession.Builder(this,player,new MediaLibrarySession.Callback(){
             @Override public ListenableFuture<LibraryResult<MediaItem>> onGetLibraryRoot(MediaLibrarySession s,MediaSession.ControllerInfo c,LibraryParams p){return Futures.immediateFuture(LibraryResult.ofItem(root(),p));}
-            @Override public ListenableFuture<LibraryResult<MediaItem>> onGetItem(MediaLibrarySession s,MediaSession.ControllerInfo c,String id){MediaItem m=ROOT.equals(id)?root():byId(id);return Futures.immediateFuture(m==null?LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE):LibraryResult.ofItem(m,null));}
+            @Override public ListenableFuture<LibraryResult<MediaItem>> onGetItem(MediaLibrarySession s,MediaSession.ControllerInfo c,String id){MediaItem m=ROOT.equals(id)?root():byId(id);return Futures.immediateFuture(m==null?LibraryResult.ofError(androidx.media3.session.SessionError.ERROR_BAD_VALUE):LibraryResult.ofItem(m,null));}
             @Override public ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> onGetChildren(MediaLibrarySession s,MediaSession.ControllerInfo c,String id,int page,int size,LibraryParams p){
-                if(!ROOT.equals(id)||page<0||size<=0)return Futures.immediateFuture(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE));
+                if(!ROOT.equals(id)||page<0||size<=0)return Futures.immediateFuture(LibraryResult.ofError(androidx.media3.session.SessionError.ERROR_BAD_VALUE));
                 long offset=(long)page*size;int start=(int)Math.min(STATIONS.length,offset),end=(int)Math.min(STATIONS.length,offset+size);List<MediaItem> list=new ArrayList<>();for(int i=start;i<end;i++)list.add(station(STATIONS[i]));return Futures.immediateFuture(LibraryResult.ofItemList(list,p));
             }
             @Override public ListenableFuture<List<MediaItem>> onAddMediaItems(MediaSession s,MediaSession.ControllerInfo c,List<MediaItem> items){List<MediaItem> out=new ArrayList<>();for(MediaItem m:items){MediaItem known=byId(m.mediaId);if(known!=null)out.add(known);}return Futures.immediateFuture(out);}
