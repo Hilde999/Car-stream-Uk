@@ -51,6 +51,7 @@ public final class MainActivity extends Activity {
         title("Navigation — route planning prototype");
         add("CarStream GPS • Map and route",()->startActivity(new Intent(this,NavigationActivity.class)));
         title("Vehicle tools — parked phone use");
+        add("ANPR • Live camera reader",()->startActivity(new Intent(this,LivePlateActivity.class)));
         add("ANPR • Read a plate photo",()->startActivity(new Intent(this,PlateActivity.class)));
         title("Live UK radio");
         String[][] stations={{"LBC London","lbc"},{"LBC News","lbcnews"},{"Heart","heart"},{"Classic FM","classic"},{"Virgin Radio","virgin"}};
@@ -68,7 +69,7 @@ public final class MainActivity extends Activity {
         title("Direct internet video");
         EditText stream=new EditText(this);stream.setHint("HTTPS .m3u8 / .mp4 / .webm");stream.setInputType(17);stream.setSingleLine(true);content.addView(stream);
         add("Open authorised stream",()->stream(stream.getText().toString().trim()));
-        content.addView(label("CarStream UK v0.3 · independent development build · video only while safely parked",13));
+        content.addView(label("CarStream UK v0.4 · independent development build · video only while safely parked",13));
     }
     private boolean https(String s){try{Uri u=Uri.parse(s);return "https".equalsIgnoreCase(u.getScheme())&&u.getHost()!=null&&!u.getHost().isEmpty()&&u.getUserInfo()==null;}catch(Exception e){return false;}}
     private boolean ytUrl(String s){if(!https(s))return false;String h=Uri.parse(s).getHost().toLowerCase(Locale.ROOT);return h.equals("youtube.com")||h.endsWith(".youtube.com")||h.equals("youtu.be")||h.equals("youtube-nocookie.com")||h.endsWith(".youtube-nocookie.com");}
