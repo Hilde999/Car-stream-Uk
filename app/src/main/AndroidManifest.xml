@@ -7,6 +7,7 @@
 <service android:name=".RadioService" android:exported="true" android:foregroundServiceType="mediaPlayback">
 <intent-filter><action android:name="androidx.media3.session.MediaLibraryService"/><action android:name="android.media.browse.MediaBrowserService"/></intent-filter>
 </service>
+<activity android:name=".PlateActivity" android:exported="false"/>
 <activity android:name=".MainActivity" android:exported="true" android:resizeableActivity="true">
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
 </activity>
