@@ -18,3 +18,6 @@ CameraX and MediaPipe EfficientDet-Lite0 (versioned official model, downloaded a
 
 ## v0.6 unified CarStream AI dashboard
 One home screen for all existing modules, radio and parked-video subpages, app privacy screen, basic station-name media intent handling, locally saved map destinations, and a parked route-step preview from OSRM. The route steps are not active turn-by-turn or voice guidance. No community server, live traffic, Android Auto navigation category, external cameras, emergency/vehicle tracking or automatic verified hazard detection. All modules except radio remain phone-only. Resolved the reported lint constant errors and added media-search activity handling; fresh lint/compile and device testing required. App package remains unchanged. Debug builds from different CI runners may require uninstall/reinstall due to different signing keys (which erases local settings).
+
+## Compatibility edition v0.6.1
+Separate package uk.co.carstream.app.compat for arm64 Android phones, installs alongside original CarStream. Removes MediaPipe road-object detector (4 KiB native ELF alignment) while retaining GPS, authorised live ANPR, bulk import, media and radio. No claim of device-tested compatibility. Existing local settings remain in the original package. Android Auto may list both packages.

@@ -59,12 +59,12 @@ public final class MainActivity extends Activity {
     private void home(){
         dashboard=true;page("Your driving companion");
         content.addView(label("Set up your journey while parked. Radio is available through Android Auto; other tools are phone-based prototypes.",14));
-        tiles("Navigation","GPS • routes • cameras",()->startActivity(new Intent(this,NavigationActivity.class)),"Road awareness","Automatic AI object detection",()->startActivity(new Intent(this,RoadAwarenessActivity.class)));
+        add("Navigation • GPS, routes and cameras",()->startActivity(new Intent(this,NavigationActivity.class)));
         tiles("Live ANPR","Authorised vehicle inspection",()->startActivity(new Intent(this,LivePlateActivity.class)),"My vehicles","Private list • bulk photo import",()->startActivity(new Intent(this,PlateActivity.class)));
         tiles("Live radio","UK stations • car audio",this::radioPage,"TV & YouTube","Parked phone entertainment",this::videoPage);
         add("Pause radio",this::pauseRadio);
         add("About & privacy",this::aboutPage);
-        content.addView(label("Version 0.6 • development build",13));
+        content.addView(label("Version 0.6.1 • ARM64 compatibility build",13));
     }
     private void radioPage(){
         dashboard=false;page("Live radio");add("‹ Dashboard",this::home);
@@ -75,7 +75,7 @@ public final class MainActivity extends Activity {
     }
     private void aboutPage(){
         dashboard=false;page("About & privacy");add("‹ Dashboard",this::home);
-        content.addView(label("CarStream AI v0.6 — experimental development release. Radio is the only registered Android Auto category. GPS uses public map and routing providers; route estimates omit live traffic. Camera recognition is on-device. Registration tools are for authorised vehicles only, with no location history or shared sightings. Camera road awareness shows generic object counts, not validated hazard or collision warnings. Fixed camera coverage is incomplete. Do not operate the phone while driving.",16));
+        content.addView(label("CarStream AI v0.6.1 Compatibility — experimental development release. Radio is the only registered Android Auto category. GPS uses public map and routing providers; route estimates omit live traffic. Camera recognition is on-device. Registration tools are for authorised vehicles only, with no location history or shared sightings. Automatic road-object detection is omitted in this compatibility edition. Fixed camera coverage is incomplete. Do not operate the phone while driving.",16));
         add("Project source",()->external("https://github.com/Hilde999/Car-stream-Uk"));
     }
     private void handleMediaSearch(Intent i){

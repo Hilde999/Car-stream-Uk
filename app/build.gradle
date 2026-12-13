@@ -3,16 +3,16 @@ android {
     namespace 'uk.co.carstream.app'
     compileSdk 35
     defaultConfig {
-        applicationId 'uk.co.carstream.app'
+        applicationId 'uk.co.carstream.app.compat'
         minSdk 26
         targetSdk 35
-        versionCode 6
-        versionName '0.6.0'
+        ndk { abiFilters 'arm64-v8a' }
+        versionCode 7
+        versionName '0.6.1-compat'
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 dependencies {
-    implementation 'com.google.mediapipe:tasks-vision:0.10.21'
     implementation 'androidx.activity:activity:1.9.3'
     implementation 'androidx.camera:camera-camera2:1.4.1'
     implementation 'androidx.camera:camera-lifecycle:1.4.1'

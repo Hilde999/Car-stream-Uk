@@ -2,7 +2,7 @@ name: Build Android debug APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [carstream-compat]
 permissions:
   contents: read
 jobs:
@@ -22,15 +22,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Download versioned road object model
-        run: |
-          mkdir -p app/src/main/assets
-          curl --fail --location --retry 3 --output app/src/main/assets/road_objects.tflite https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite
-          test "$(wc -c < app/src/main/assets/road_objects.tflite)" -gt 1000000
       - run: gradle :app:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: CarStreamUK-debug
+          name: CarStream-AI-Compatibility
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - run: gradle :app:lintDebug
